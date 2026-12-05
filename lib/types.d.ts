@@ -3,6 +3,18 @@
  * map and API shapes used on the adapter instance; they are not compiled.
  */
 
+/** Adapter-managed interval handle from `@iobroker/types`. */
+export type AdapterInterval = ioBroker.Interval;
+
+/** Adapter-managed timeout handle from `@iobroker/types`. */
+export type AdapterTimeout = ioBroker.Timeout;
+
+/** Common definition of an ioBroker state object. */
+export type StateCommon = ioBroker.StateCommon;
+
+/** A runtime ioBroker state, including its value and ack flag. */
+export type AdapterState = ioBroker.State;
+
 /** OAuth/session tokens returned by the BMW identity service. */
 export interface BmwSession {
   /** Bearer access token for the CarData REST API. */
@@ -35,7 +47,7 @@ export interface LastPosition {
 export type LastPositionMap = { [vin: string]: LastPosition };
 
 /** Pending reverse-geocode debounce timers, keyed by VIN. */
-export type ReverseGeocodeTimerMap = { [vin: string]: ioBroker.Timeout | undefined };
+export type ReverseGeocodeTimerMap = { [vin: string]: AdapterTimeout | undefined };
 
 /** Human-readable descriptions from telematic.json, keyed by technical identifier. */
 export type DescriptionMap = { [technicalIdentifier: string]: string };
@@ -112,3 +124,22 @@ export interface ChargingHistoryParams {
   /** Pagination token from the previous page, if any. */
   nextToken?: string;
 }
+
+/** Payload returned by a telematic container fetch. */
+export interface TelematicContainerResponse {
+  /** Filtered telematic data points, when the API included them. */
+  telematicData?: TelematicDataMap;
+  /** Additional fields from the CarData response. */
+  [key: string]: unknown;
+}
+
+/** Charging history page assembled after pagination. */
+export interface ChargingHistoryPage {
+  /** Session entries from all retrieved pages. */
+  data: unknown[];
+  /** Total number of sessions in `data`. */
+  totalSessions: number;
+}
+
+/** Timer handle accepted by the injectable ABRP scheduler (Node, ioBroker, or tests). */
+export type AbrpTimerHandle = AdapterTimeout | ReturnType<typeof setTimeout> | number | undefined;

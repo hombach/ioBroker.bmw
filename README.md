@@ -285,6 +285,11 @@ This adapter is available at: [https://github.com/TA2k/ioBroker.bmw](https://git
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (HombachC) complete JSDoc types for adapter timers, state objects and remaining method returns
+
 ### 5.0.7 (2026-12-04)
 
 - (HombachC) enable automated npm releases via GitHub Actions with npm trusted publishing (provenance) and GitHub releases; align npm scripts (`test` incl. integration, `make`)

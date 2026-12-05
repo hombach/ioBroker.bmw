@@ -150,11 +150,11 @@ class Bmw extends utils.Adapter {
     this.authApiBase = 'https://customer.bmwgroup.com/gcdm/oauth';
 
     // Core properties
-    /** @type {ioBroker.Interval | undefined} */
+    /** @type {import('./lib/types').AdapterInterval | undefined} */
     this.updateInterval;
-    /** @type {ioBroker.Interval | undefined} */
+    /** @type {import('./lib/types').AdapterInterval | undefined} */
     this.refreshTokenInterval;
-    /** @type {ioBroker.Timeout | null | undefined} */
+    /** @type {import('./lib/types').AdapterTimeout | null | undefined} */
     this.discoveryRetryTimeout = null;
     /** @type {boolean} */
     this.discoverySucceeded = false;
@@ -476,7 +476,7 @@ class Bmw extends utils.Adapter {
       apiKey,
       vehicles: abrpVehicles,
       setTimeoutFn: (callback, delay) => this.setTimeout(callback, delay),
-      clearTimeoutFn: timer => this.clearTimeout(timer),
+      clearTimeoutFn: timer => this.clearTimeout(/** @type {import('./lib/types').AdapterTimeout | undefined} */ (timer)),
       onStatus: (vin, event) => this.updateAbrpStatus(vin, event),
       onRequestDebug: message => this.log.debug(message),
     });
@@ -591,7 +591,7 @@ class Bmw extends utils.Adapter {
     ];
 
     for (const state of states) {
-      const common = /** @type {ioBroker.StateCommon} */ ({
+      const common = /** @type {import('./lib/types').StateCommon} */ ({
         name: state.name,
         type: state.type,
         role: state.role,
@@ -1285,6 +1285,7 @@ class Bmw extends utils.Adapter {
    * Pauses execution for a specified duration.
    *
    * @param {number} ms - The duration to pause in milliseconds.
+   * @returns {Promise<void>} Resolves after the specified delay.
    */
   sleep(ms) {
     return new Promise(resolve => this.setTimeout(() => resolve(undefined), ms));
@@ -1599,6 +1600,8 @@ class Bmw extends utils.Adapter {
 
   /**
    * Clean up existing containers that start with "ioBroker"
+   *
+   * @returns {Promise<boolean>} True when cleanup finished, false on error.
    */
   async cleanupAllContainers() {
     try {
@@ -1625,7 +1628,11 @@ class Bmw extends utils.Adapter {
       // DELETED containers are already gone (they only linger in the list until BMW purges
       // them after 29 days); re-deleting them wastes API calls against the daily quota.
       const ioBrokerContainers = containers.filter(
-        /** @param {import('./lib/types').BmwContainer} container - Listed CarData container. */ container => container.state !== 'DELETED',
+        /**
+         * @param {import('./lib/types').BmwContainer} container - Listed CarData container.
+         * @returns {boolean} Whether the container is still present.
+         */
+        container => container.state !== 'DELETED',
       );
 
       this.log.info(`Found ${containers.length} total containers, ${ioBrokerContainers.length} to delete`);
@@ -1662,6 +1669,8 @@ class Bmw extends utils.Adapter {
    * Create a new telematic container. Uses all technical identifiers from
    * telematic.json, or a reduced curated set when config.reducedContainer is enabled
    * (in which case all existing containers are deleted first).
+   *
+   * @returns {Promise<boolean>} True when a container is available, false on error.
    */
   async createTelematicContainer() {
     try {
@@ -1706,7 +1715,11 @@ class Bmw extends utils.Adapter {
           /** @type {import('./lib/types').BmwContainer[]} */
           const existingContainers = listResponse.data?.containers || [];
           const activeCount = existingContainers.filter(
-            /** @param {import('./lib/types').BmwContainer} container - Listed CarData container. */ container => container.state === 'ACTIVE',
+            /**
+             * @param {import('./lib/types').BmwContainer} container - Listed CarData container.
+             * @returns {boolean} Whether the container is ACTIVE.
+             */
+            container => container.state === 'ACTIVE',
           ).length;
           this.log.debug(`Account has ${existingContainers.length}/10 containers (${activeCount} ACTIVE)`);
           for (const container of existingContainers) {
@@ -1715,7 +1728,11 @@ class Bmw extends utils.Adapter {
           }
 
           const activeContainer = existingContainers.find(
-            /** @param {import('./lib/types').BmwContainer} container - Listed CarData container. */ container => container.containerId === this.containerId,
+            /**
+             * @param {import('./lib/types').BmwContainer} container - Listed CarData container.
+             * @returns {boolean} Whether this is the stored container.
+             */
+            container => container.containerId === this.containerId,
           );
           if (activeContainer) {
             // The list endpoint returns name and purpose but NOT technicalDescriptors, so the
@@ -1842,7 +1859,11 @@ class Bmw extends utils.Adapter {
           /** @type {import('./lib/types').BmwContainer[]} */
           const existingContainers = listResponse.data?.containers || [];
           const activeCount = existingContainers.filter(
-            /** @param {import('./lib/types').BmwContainer} container - Listed CarData container. */ container => container.state === 'ACTIVE',
+            /**
+             * @param {import('./lib/types').BmwContainer} container - Listed CarData container.
+             * @returns {boolean} Whether the container is ACTIVE.
+             */
+            container => container.state === 'ACTIVE',
           ).length;
           this.log.info(`Found ${existingContainers.length}/10 existing containers (${activeCount} ACTIVE) before creating a new one`);
           for (const container of existingContainers) {
@@ -1890,19 +1911,37 @@ class Bmw extends utils.Adapter {
       ];
       const fullDescriptors = /** @type {string[]} */ (
         telematicData
-          .map(/** @param {import('./lib/types').TelematicCatalogueItem} item - Catalogue entry from telematic.json. */ item => item.technical_identifier)
+          .map(
+            /**
+             * @param {import('./lib/types').TelematicCatalogueItem} item - Catalogue entry from telematic.json.
+             * @returns {string | undefined} The technical identifier, if present.
+             */
+            item => item.technical_identifier,
+          )
           .filter(
-            /** @param {string | undefined} identifier - Technical identifier, if the catalogue entry has one. */ identifier =>
-              !!identifier && !NON_RETRIEVABLE_KEYS.includes(identifier),
+            /**
+             * @param {string | undefined} identifier - Technical identifier, if the catalogue entry has one.
+             * @returns {boolean} Whether the identifier should be included.
+             */
+            identifier => !!identifier && !NON_RETRIEVABLE_KEYS.includes(identifier),
           )
       );
       const streamingDescriptors = /** @type {string[]} */ (
         telematicData
           .filter(
-            /** @param {import('./lib/types').TelematicCatalogueItem} item - Catalogue entry from telematic.json. */ item =>
-              !!(item.streaming_capable && item.technical_identifier),
+            /**
+             * @param {import('./lib/types').TelematicCatalogueItem} item - Catalogue entry from telematic.json.
+             * @returns {boolean} Whether the identifier is streaming-capable.
+             */
+            item => !!(item.streaming_capable && item.technical_identifier),
           )
-          .map(/** @param {import('./lib/types').TelematicCatalogueItem} item - Catalogue entry from telematic.json. */ item => item.technical_identifier)
+          .map(
+            /**
+             * @param {import('./lib/types').TelematicCatalogueItem} item - Catalogue entry from telematic.json.
+             * @returns {string | undefined} The technical identifier, if present.
+             */
+            item => item.technical_identifier,
+          )
       );
 
       // POST a new container with the given descriptors and return the API response so the
@@ -2053,6 +2092,7 @@ class Bmw extends utils.Adapter {
    *
    * @param {string} vin - The vehicle VIN
    * @param {string | null} containerId - The container ID to retrieve data from
+   * @returns {Promise<import('./lib/types').TelematicContainerResponse | null>} The container payload, or null on error.
    */
   async getTelematicContainer(vin, containerId) {
     // Reset before each attempt; the catch block records the structured error so
@@ -2130,6 +2170,7 @@ class Bmw extends utils.Adapter {
    * @param {string} fromDate - Start date in ISO format
    * @param {string} toDate - End date in ISO format
    * @param {string|null} nextToken - Optional pagination token
+   * @returns {Promise<import('./lib/types').ChargingHistoryPage | null>} The assembled history, or null on error.
    */
   async fetchChargingHistory(vin, fromDate, toDate, nextToken = null) {
     try {
@@ -2183,6 +2224,8 @@ class Bmw extends utils.Adapter {
 
   /**
    * Setup telematic container by reusing existing one or creating a new one
+   *
+   * @returns {Promise<boolean>} True when a container is available, false on error.
    */
   async setupTelematicContainer() {
     this.log.info(`Setting up telematic container...`);
@@ -2348,7 +2391,7 @@ class Bmw extends utils.Adapter {
    * Is called if a subscribed state changes
    *
    * @param {string} id - The ID of the state that changed.
-   * @param {ioBroker.State | null | undefined} state - The new state value or null if the state was deleted.
+   * @param {import('./lib/types').AdapterState | null | undefined} state - The new state value or null if the state was deleted.
    */
   async onStateChange(id, state) {
     if (state && !state.ack) {
@@ -2587,6 +2630,7 @@ if (require.main !== module) {
   // Export the constructor in compact mode
   /**
    * @param {Partial<utils.AdapterOptions>} [options] - Optional adapter configuration options.
+   * @returns {Bmw} The adapter instance.
    */
   module.exports = options => new Bmw(options);
 } else {
