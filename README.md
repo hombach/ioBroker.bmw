@@ -330,6 +330,7 @@ This adapter is available at: [https://github.com/TA2k/ioBroker.bmw](https://git
 ### **WORK IN PROGRESS**
 
 - (HombachC) updated iobroker/adapter-core to 4.0.0
+- (HombachC) raised minimum Node.js version to 22.22.2 (required by js-controller 8)
 
 ### 5.1.2 (2026-12-31)
 
