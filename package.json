@@ -18,10 +18,10 @@
     "url": "https://github.com/TA2k/ioBroker.bmw"
   },
   "engines": {
-    "node": ">= 22.18.0"
+    "node": ">=22.22.2"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.6.0",
+    "@iobroker/adapter-core": "^4.0.0",
     "axios": "^1.23.0",
     "json2iob": "^2.6.28",
     "mqtt": "^5.18.1"
